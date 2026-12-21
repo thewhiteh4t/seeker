@@ -230,6 +230,24 @@ ssh -R 80:localhost:8080 nokey@localhost.run
 ```
 as an alternative to ngrok
 
+## Development
+
+Run the Python test suite and lint locally before opening a PR:
+
+```
+pip install -r requirements-dev.txt
+pip install requests packaging psutil
+ruff check --select E9,F .
+pytest tests/ -v
+```
+
+PHP handlers under `php/` can be syntax-checked with:
+```
+php -l php/result.php && php -l php/error.php && php -l php/info.php
+```
+
+Both checks also run in CI on every push/PR (`.github/workflows/tests.yml`).
+
 ## Demo
 
 **YouTube**

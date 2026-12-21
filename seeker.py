@@ -92,21 +92,30 @@ if not path.isdir(DB_DIR):
 
 
 def chk_update():
+    print('> Fetching Metadata...', end='')
     try:
-        print('> Fetching Metadata...', end='')
         rqst = requests.get(META_URL, timeout=5)
-        meta_sc = rqst.status_code
-        if meta_sc == 200:
-            print('OK')
-            metadata = rqst.text
-            json_data = loads(metadata)
-            gh_version = json_data['version']
-            if version.parse(gh_version) > version.parse(VERSION):
-                print(f'> New Update Available : {gh_version}')
-            else:
-                print('> Already up to date.')
-    except Exception as exc:
-        utils.print(f'Exception : {str(exc)}')
+    except requests.RequestException as exc:
+        print()
+        utils.print(f'Exception : {exc}')
+        return
+
+    if rqst.status_code != 200:
+        print()
+        utils.print(f'Exception : unexpected status code {rqst.status_code}')
+        return
+
+    print('OK')
+    try:
+        gh_version = loads(rqst.text)['version']
+    except (decoder.JSONDecodeError, KeyError) as exc:
+        utils.print(f'Exception : {exc}')
+        return
+
+    if version.parse(gh_version) > version.parse(VERSION):
+        print(f'> New Update Available : {gh_version}')
+    else:
+        print('> Already up to date.')
 
 
 if chk_upd is True:
@@ -119,16 +128,17 @@ if print_v is True:
 
 import socket
 import importlib
+from contextlib import redirect_stderr
 from csv import writer
 import subprocess as subp
 from ipaddress import ip_address
 from signal import SIGTERM
 
-# temporary workaround for psutil exception on termux
-with open(devnull, 'w') as nf:
-    sys.stderr = nf
+# psutil prints a noisy, harmless warning on import under some Termux
+# builds; suppress only stderr during the import instead of the whole
+# process's stderr.
+with open(devnull, 'w') as nf, redirect_stderr(nf):
     import psutil
-sys.stderr = sys.__stderr__
 
 
 def banner():
@@ -163,7 +173,10 @@ def send_webhook(content, msg_type):
 
             discord_sender(webhook, msg_type, content)
         else:
-            requests.post(webhook, json=content)
+            try:
+                requests.post(webhook, json=content, timeout=10)
+            except requests.RequestException as exc:
+                utils.print(f'{R}[-] {C}Webhook request failed : {W}{exc}')
 
 
 def send_telegram(content, msg_type):
@@ -377,8 +390,12 @@ def data_parser():
         if ip_address(var_ip).is_private:
             utils.print(f'{Y}[!] Skipping IP recon because IP address is private{W}')
         else:
-            rqst = requests.get(f'https://ipwhois.app/json/{var_ip}')
-            s_code = rqst.status_code
+            try:
+                rqst = requests.get(f'https://ipwhois.app/json/{var_ip}', timeout=10)
+                s_code = rqst.status_code
+            except requests.RequestException as exc:
+                utils.print(f'{R}[-] {C}IP recon lookup failed : {W}{exc}')
+                s_code = None
 
             if s_code == 200:
                 data = rqst.text
