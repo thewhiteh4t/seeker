@@ -1,0 +1,6 @@
+.git
+db/
+logs/
+__pycache__/
+template/__pycache__/
+*.pyc
