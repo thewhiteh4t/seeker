@@ -13,7 +13,6 @@ any template's HTML/CSS/JS content.
 import os
 import shutil
 from pathlib import Path
-from typing import Optional
 
 import utils
 
