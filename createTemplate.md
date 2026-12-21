@@ -35,5 +35,12 @@ There is a unique `templates.json` file, add another entry to this file, at the 
 In the `template` folder, you will find a set of mod_*.py file, you can copy and adapt an existing one and report the name in the `templates.json` file described above.
 This python file is used to replace variables, and prepare files at template startup.
 
+Most existing `mod_*.py` files follow the same shape: read parameters (from
+env vars or interactive input), substitute them into `index_temp.html`, and
+write `index.html`. `template/common.py` has small helpers for exactly that
+(`get_param`, `render_template`, `write_index`, `resolve_image`) — using it
+is optional but keeps new templates short; see `template/mod_gdrive.py` or
+`template/mod_telegram.py` for examples.
+
 ## PHP file
 PHP side is managed by seeker, do not include any PHP file
