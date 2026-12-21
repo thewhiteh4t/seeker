@@ -1,14 +1,22 @@
 <?php
 header('Content-Type: text/html');
+
+function post_field(string $name): string
 {
-  $err_status = $_POST['Status'];
-  $err_text = $_POST['Error'];
-
-  $f = fopen('../../logs/result.txt', 'w+');
-
-  $data = array('status' => $err_status, 'error' => $err_text);
-  $json_data = json_encode($data);
-  fwrite($f, $json_data);
-  fclose($f);
+  return isset($_POST[$name]) ? (string) $_POST[$name] : '';
 }
 
+$data = array(
+  'status' => post_field('Status'),
+  'error' => post_field('Error'));
+
+$json_data = json_encode($data);
+
+$f = fopen('../../logs/result.txt', 'w+');
+if ($f !== false) {
+  flock($f, LOCK_EX);
+  ftruncate($f, 0);
+  fwrite($f, $json_data);
+  flock($f, LOCK_UN);
+  fclose($f);
+}
